@@ -44,7 +44,7 @@ class BackupQueueRepository extends ServiceEntityRepository
      * Atomically takes $entry for processing (pending → running, one more attempt): a conditional UPDATE
      * succeeds for exactly one worker, so concurrent cron runs never process the same entry twice.
      */
-    public function claim(BackupQueue $entry, \DateTime $now): bool
+    public function claim(BackupQueue $entry, \DateTimeImmutable $now): bool
     {
         $updated = $this->createQueryBuilder('b')
             ->update()
@@ -77,7 +77,7 @@ class BackupQueueRepository extends ServiceEntityRepository
      * was killed (OOM, reboot, deploy) and will never complete them. Conditional UPDATE: an entry completed in the
      * meantime is left alone. Returns how many entries were marked.
      */
-    public function failStale(\DateTime $startedBefore, string $error): int
+    public function failStale(\DateTimeImmutable $startedBefore, string $error): int
     {
         return $this->createQueryBuilder('b')
             ->update()

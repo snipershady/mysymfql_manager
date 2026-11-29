@@ -43,9 +43,9 @@ final class BackupQueueRepositoryTest extends KernelTestCase
         $middle = $this->enqueue('2026-11-27 09:00:00');
 
         $this->assertSame($oldest, $this->repository->findOldestPending());
-        $this->assertTrue($this->repository->claim($oldest, new \DateTime()));
+        $this->assertTrue($this->repository->claim($oldest, new \DateTimeImmutable()));
         $this->assertSame($middle, $this->repository->findOldestPending());
-        $this->assertTrue($this->repository->claim($middle, new \DateTime()));
+        $this->assertTrue($this->repository->claim($middle, new \DateTimeImmutable()));
         $this->assertSame($newest, $this->repository->findOldestPending());
     }
 
@@ -63,7 +63,7 @@ final class BackupQueueRepositoryTest extends KernelTestCase
         $entry = $this->enqueue('2026-11-27 08:00:00');
 
         $this->assertSame($entry, $repository->findOldestPending());
-        $now = new \DateTime('2026-11-27 10:00:00');
+        $now = new \DateTimeImmutable('2026-11-27 10:00:00');
         $this->assertTrue($repository->claim($entry, $now));
         $this->assertSame(BackupQueueStatusEnum::RUNNING, $entry->getStatus());
 
@@ -79,12 +79,12 @@ final class BackupQueueRepositoryTest extends KernelTestCase
     public function testOnlyEntriesRunningForTooLongAreMarkedFailed(): void
     {
         $interrupted = $this->enqueue('2026-11-27 08:00:00');
-        $this->assertTrue($this->repository->claim($interrupted, new \DateTime('2026-11-27 08:00:00')));
+        $this->assertTrue($this->repository->claim($interrupted, new \DateTimeImmutable('2026-11-27 08:00:00')));
         $recent = $this->enqueue('2026-11-27 09:00:00');
-        $this->assertTrue($this->repository->claim($recent, new \DateTime('2026-11-27 19:00:00')));
+        $this->assertTrue($this->repository->claim($recent, new \DateTimeImmutable('2026-11-27 19:00:00')));
         $pending = $this->enqueue('2026-11-27 07:00:00');
 
-        $this->assertSame(1, $this->repository->failStale(new \DateTime('2026-11-27 12:00:00'), 'Interrotto.'));
+        $this->assertSame(1, $this->repository->failStale(new \DateTimeImmutable('2026-11-27 12:00:00'), 'Interrotto.'));
 
         $this->assertSame(['failed', 1, '2026-11-27 08:00:00'], $this->row($interrupted));
         $this->assertSame('running', $this->row($recent)[0]);
@@ -101,7 +101,7 @@ final class BackupQueueRepositoryTest extends KernelTestCase
         $entry = $this->enqueue('2026-11-27 08:00:00');
         $this->assertFalse($this->repository->retry($entry), 'a pending entry is not retried');
 
-        $this->repository->claim($entry, new \DateTime());
+        $this->repository->claim($entry, new \DateTimeImmutable());
         $entry->markFailed('mysqldump: Got error: 1044');
         $this->entityManager->flush();
 
@@ -154,7 +154,7 @@ final class BackupQueueRepositoryTest extends KernelTestCase
             ->setDbName($dbName ?? $_ENV['TEST_DB_NAME_ONE'])
             ->setSqlClient($this->entityManager->getRepository(SqlClient::class)->findOneBy(['name' => $_ENV['TEST_SERVER_NAME']]))
             ->setOwner($this->user(TestCatalog::ADMIN))
-            ->setRequestDate(new \DateTime($requestDate));
+            ->setRequestDate(new \DateTimeImmutable($requestDate));
         $this->entityManager->persist($entry);
         $this->entityManager->flush();
 

@@ -29,7 +29,7 @@ final class ProcessBackupQueueCommandTest extends TestCase
 
     private int $flushes = 0;
 
-    /** @var list<array{before: \DateTime, error: string}> */
+    /** @var list<array{before: \DateTimeImmutable, error: string}> */
     private array $staleCalls = [];
 
     public function testEmptyQueueIsASuccess(): void
@@ -98,7 +98,7 @@ final class ProcessBackupQueueCommandTest extends TestCase
     {
         $repository = $this->createStub(BackupQueueRepository::class);
         $repository->method('findOldestPending')->willReturn($entry);
-        $repository->method('failStale')->willReturnCallback(function (\DateTime $before, string $error) use ($stale): int {
+        $repository->method('failStale')->willReturnCallback(function (\DateTimeImmutable $before, string $error) use ($stale): int {
             $this->staleCalls[] = ['before' => $before, 'error' => $error];
 
             return $stale;

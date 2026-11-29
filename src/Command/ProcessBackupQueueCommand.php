@@ -66,7 +66,7 @@ class ProcessBackupQueueCommand extends Command
         }
 
         $stale = $this->backupQueueRepository->failStale(
-            new \DateTime(\sprintf('-%d hours', (int) $staleAfter)),
+            new \DateTimeImmutable(\sprintf('-%d hours', (int) $staleAfter)),
             \sprintf('Interrotto: l\'esecuzione è rimasta in corso per più di %d ore (worker terminato, riavvio). Usa "Riprova" per rimetterlo in coda.', (int) $staleAfter),
         );
         if ($stale > 0) {
@@ -84,7 +84,7 @@ class ProcessBackupQueueCommand extends Command
 
         // Atomic claim: an overlapping run that picked the same entry gets false and stops here.
         // From now on the entry is out of the queue whatever happens, so a failing entry never blocks the queue.
-        if (!$this->backupQueueRepository->claim($entry, new \DateTime())) {
+        if (!$this->backupQueueRepository->claim($entry, new \DateTimeImmutable())) {
             $io->writeln('Entry already taken by another worker.');
 
             return Command::SUCCESS;
@@ -133,7 +133,7 @@ class ProcessBackupQueueCommand extends Command
             return $this->fail($entry, $throwable->getMessage());
         }
 
-        $entry->markDone(new \DateTime());
+        $entry->markDone(new \DateTimeImmutable());
         $this->entityManager->flush();
 
         return Command::SUCCESS;

@@ -1,3 +1,5 @@
-_security_logout:
-    resource: security.route_loader.logout
+# Routes declared by the firewalls (logout paths that are not route names, OIDC callback, protected resource
+# metadata). Today none: the logout path is the app_logout route of SecurityController.
+_security:
+    resource: security.route_loader
     type: service

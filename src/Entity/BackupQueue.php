@@ -45,21 +45,21 @@ class BackupQueue
     private int $attempts = 0;
 
     #[ORM\Column(nullable: true)]
-    private ?\DateTime $startedDate = null;
+    private ?\DateTimeImmutable $startedDate = null;
 
     /** Native error output of the last failed run (mysqldump stderr or exception message). */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $error = null;
 
     #[ORM\Column]
-    private ?\DateTime $requestDate;
+    private ?\DateTimeImmutable $requestDate;
 
     #[ORM\Column(nullable: true)]
-    private ?\DateTime $completedDate = null;
+    private ?\DateTimeImmutable $completedDate = null;
 
     public function __construct()
     {
-        $this->requestDate = new \DateTime();
+        $this->requestDate = new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -127,12 +127,12 @@ class BackupQueue
         return $this;
     }
 
-    public function getStartedDate(): ?\DateTime
+    public function getStartedDate(): ?\DateTimeImmutable
     {
         return $this->startedDate;
     }
 
-    public function setStartedDate(?\DateTime $startedDate): static
+    public function setStartedDate(?\DateTimeImmutable $startedDate): static
     {
         $this->startedDate = $startedDate;
 
@@ -154,7 +154,7 @@ class BackupQueue
     /**
      * The worker finished the dump.
      */
-    public function markDone(\DateTime $completedDate): static
+    public function markDone(\DateTimeImmutable $completedDate): static
     {
         $this->status = BackupQueueStatusEnum::DONE;
         $this->completedDate = $completedDate;
@@ -174,24 +174,24 @@ class BackupQueue
         return $this;
     }
 
-    public function getRequestDate(): ?\DateTime
+    public function getRequestDate(): ?\DateTimeImmutable
     {
         return $this->requestDate;
     }
 
-    public function setRequestDate(\DateTime $requestDate): static
+    public function setRequestDate(\DateTimeImmutable $requestDate): static
     {
         $this->requestDate = $requestDate;
 
         return $this;
     }
 
-    public function getCompletedDate(): ?\DateTime
+    public function getCompletedDate(): ?\DateTimeImmutable
     {
         return $this->completedDate;
     }
 
-    public function setCompletedDate(?\DateTime $completedDate): static
+    public function setCompletedDate(?\DateTimeImmutable $completedDate): static
     {
         $this->completedDate = $completedDate;
 

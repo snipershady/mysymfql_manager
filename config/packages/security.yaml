@@ -44,9 +44,11 @@ security:
         - { path: ^/register,       roles: PUBLIC_ACCESS }
         - { path: ^/reset-password, roles: PUBLIC_ACCESS }
         - { path: ^/altcha_challenge, roles: PUBLIC_ACCESS }
-        - { path: ^/logout,         roles: [ROLE_USER, ROLE_DISABLED] }
+        # Any logged-in user may log out, ROLE_DISABLED included (it does not inherit ROLE_USER).
+        - { path: ^/logout,         roles: IS_AUTHENTICATED }
         - { path: ^/admin,          roles: ROLE_ADMIN }
-        - { path: ^/schema,         roles: [ROLE_USER, ROLE_ADMIN] }
+        # ROLE_ADMIN inherits ROLE_USER (role_hierarchy). One role per rule: lists are deprecated since Symfony 8.2.
+        - { path: ^/schema,         roles: ROLE_USER }
         - { path: ^/,               roles: ROLE_USER }
 
 when@test:

@@ -24,7 +24,7 @@ final class BackupQueueTest extends TestCase
         $this->assertSame(0, $queue->getAttempts());
         $this->assertNull($queue->getStartedDate());
         $this->assertNull($queue->getError());
-        $this->assertInstanceOf(\DateTime::class, $queue->getRequestDate());
+        $this->assertInstanceOf(\DateTimeImmutable::class, $queue->getRequestDate());
         $this->assertNull($queue->getCompletedDate());
         $this->assertNull($queue->getTable());
     }
@@ -48,7 +48,7 @@ final class BackupQueueTest extends TestCase
 
     public function testDoneLifecycle(): void
     {
-        $completedAt = new \DateTime('2024-05-01 08:00:00');
+        $completedAt = new \DateTimeImmutable('2024-05-01 08:00:00');
         $queue = new BackupQueue()->markFailed('first run failed')->markDone($completedAt);
 
         $this->assertSame(BackupQueueStatusEnum::DONE, $queue->getStatus());
@@ -75,7 +75,7 @@ final class BackupQueueTest extends TestCase
     public function testRequestDateCanBeOverridden(): void
     {
         $queue = new BackupQueue();
-        $requestedAt = new \DateTime('2024-01-02 03:04:05');
+        $requestedAt = new \DateTimeImmutable('2024-01-02 03:04:05');
 
         $queue->setRequestDate($requestedAt);
 
