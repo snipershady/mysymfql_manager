@@ -183,7 +183,22 @@ const scenarios = {
         const sessions = !!document.querySelector('#cockpit-sessions table, #cockpit-sessions p, #cockpit-sessions .alert');
         const error = document.querySelector('[data-schema-cockpit-target="error"]');
         const noError = error.classList.contains('d-none');
-        return { ok: tiles >= 6 && tables > 0 && severity && sessions && noError, tiles, tables, severity, sessions, error: noError ? null : error.textContent };
+        // Heaviest statements: a click opens the full text; "Apri nella query console" puts it in the editor
+        // (Turbo navigation, never run). The query scenario ran 'SELECT 41 + 1' on this schema before.
+        const cell = [...document.querySelectorAll('.cockpit-sql-link')].find((b) => b.textContent.includes('41')) ?? document.querySelector('.cockpit-sql-link');
+        cell?.click(); ${wait(800)};
+        const modal = document.getElementById('cockpit-statement-modal');
+        const sample = document.getElementById('cockpit-statement-sample').textContent;
+        const digest = document.getElementById('cockpit-statement-digest').textContent;
+        const modalShown = modal.classList.contains('show') && digest.length > 0 && sample.length > 0;
+        const link = document.getElementById('cockpit-statement-console');
+        const expected = sample === '–' ? digest : sample;
+        link.click(); ${wait(2500)};
+        const { EditorView } = await import('@codemirror/view');
+        const editor = document.querySelector('.cm-editor');
+        const inConsole = location.pathname === '/schema/query' && !!editor && EditorView.findFromDOM(editor).state.doc.toString() === expected;
+        const notRun = document.querySelectorAll('#query-result-table td').length === 0;
+        return { ok: tiles >= 6 && tables > 0 && severity && sessions && noError && !!cell && modalShown && inConsole && notRun, tiles, tables, severity, sessions, cell: !!cell, modalShown, inConsole, notRun, error: noError ? null : error.textContent };
     })()`,
     query: () => `(async () => {
         ${wait(1500)};

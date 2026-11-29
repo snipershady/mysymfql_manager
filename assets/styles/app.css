@@ -136,3 +136,5 @@
     text-overflow: ellipsis;
     vertical-align: bottom;
 }
+.cockpit-sql-link { font-size: inherit; line-height: inherit; }
+.cockpit-sql-link:hover, .cockpit-sql-link:focus-visible { text-decoration: underline dotted !important; }

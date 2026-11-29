@@ -1,0 +1,44 @@
+{#
+    Detail of one of the heaviest statements (cockpits): full normalized text and the sample with the literal values
+    as MySQL recorded it, copy buttons and a link that puts the statement in the query console (never run there).
+    Filled by CockpitController::showStatement(); `controller` = identifier of the cockpit controller.
+#}
+<div class="modal fade" tabindex="-1" aria-labelledby="cockpit-statement-title" aria-hidden="true" id="cockpit-statement-modal" {{ stimulus_target(controller, 'statementModal') }}>
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cockpit-statement-title">
+                    <i class="fa-solid fa-stopwatch me-2 text-primary"></i>Statement — <span class="font-monospace" {{ stimulus_target(controller, 'statementSchema') }}></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+            </div>
+            <div class="modal-body">
+                <div class="small text-muted mb-3" {{ stimulus_target(controller, 'statementMeta') }}></div>
+
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <h6 class="mb-0">Con i valori (esempio eseguito)</h6>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-copy="sample" {{ stimulus_target(controller, 'statementCopySample') }} {{ stimulus_action(controller, 'copyStatement') }}>
+                        <i class="fa-solid fa-copy me-1"></i>Copia
+                    </button>
+                </div>
+                <div class="small mb-2" {{ stimulus_target(controller, 'statementSampleNote') }}></div>
+                <pre class="bg-light border rounded p-3 ddl-pre" id="cockpit-statement-sample" {{ stimulus_target(controller, 'statementSample') }}></pre>
+
+                <div class="d-flex align-items-center justify-content-between mb-1 mt-3">
+                    <h6 class="mb-0">Normalizzato (digest)</h6>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-copy="digest" {{ stimulus_action(controller, 'copyStatement') }}>
+                        <i class="fa-solid fa-copy me-1"></i>Copia
+                    </button>
+                </div>
+                <div class="small mb-2" {{ stimulus_target(controller, 'statementDigestNote') }}></div>
+                <pre class="bg-light border rounded p-3 ddl-pre" id="cockpit-statement-digest" {{ stimulus_target(controller, 'statementDigest') }}></pre>
+            </div>
+            <div class="modal-footer">
+                <a href="#" class="btn btn-primary btn-sm" id="cockpit-statement-console" {{ stimulus_target(controller, 'statementConsole') }} {{ stimulus_action(controller, 'openInConsole') }}>
+                    <i class="fa-solid fa-terminal me-1"></i>Apri nella query console
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Chiudi</button>
+            </div>
+        </div>
+    </div>
+</div>

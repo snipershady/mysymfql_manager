@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block content %}
-<div {{ stimulus_controller('server-cockpit', {name: name, dataUrl: path('app_schema_server_cockpit_data', {name: name}), schemaUrl: path('app_schema_schema_cockpit')}) }}>
+<div {{ stimulus_controller('server-cockpit', {name: name, dataUrl: path('app_schema_server_cockpit_data', {name: name}), schemaUrl: path('app_schema_schema_cockpit'), queryUrl: path('app_schema_query')}) }}>
     {% include 'schema/_cockpit_toolbar.html.twig' with {controller: 'server-cockpit', title: name, icon: 'fa-server'} %}
 
     <div class="alert alert-danger d-none" role="alert" {{ stimulus_target('server-cockpit', 'error') }}></div>
@@ -71,5 +71,6 @@
         </div>
         <div class="card-body" {{ stimulus_target('server-cockpit', 'percona') }}></div>
     </div>
+    {% include 'schema/_cockpit_statement_modal.html.twig' with {controller: 'server-cockpit'} %}
 </div>
 {% endblock %}

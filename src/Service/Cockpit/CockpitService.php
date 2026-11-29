@@ -9,6 +9,7 @@ use App\Enum\SeverityEnum;
 use App\Exception\RepositoryException;
 use App\RepositoryPDO\ManagedServerRepositoryFactory;
 use App\RepositoryPDO\MetricsRepository;
+use App\Service\Audit\SqlSecretRedactor;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -54,6 +55,7 @@ final readonly class CockpitService
         private ManagedServerRepositoryFactory $repositories,
         private ClockInterface $clock,
         private CockpitAdvisor $advisor = new CockpitAdvisor(),
+        private SqlSecretRedactor $redactor = new SqlSecretRedactor(),
     ) {
     }
 
@@ -87,7 +89,7 @@ final readonly class CockpitService
                 'blocked' => $this->optional($monitor->getBlockedProcesses(...)),
             ],
             'replica' => $replica,
-            'top_queries' => $this->section(static fn (): array => $metrics->statementDigests(schema: null, limit: 15), $this->performanceSchemaGrant($account)),
+            'top_queries' => $this->statements($metrics, schema: null, limit: 15, variables: $variables, grant: $this->performanceSchemaGrant($account)),
             'databases' => $this->repositories->schema($sqlClient)->getDatabasesWithStats(),
             'percona' => $percona,
             ...$this->health($findings),
@@ -105,6 +107,7 @@ final readonly class CockpitService
         $account = $this->account($sqlClient);
         $sysGrant = \sprintf('GRANT SELECT ON sys.* TO %1$s; %2$s', $account, $this->performanceSchemaGrant($account));
 
+        $variables = $metrics->globalVariables();
         $tables = $metrics->tableStatistics($dbName);
         $withoutPk = $metrics->tablesWithoutPrimaryKey($dbName);
         $unused = $this->section(static fn (): array => $metrics->unusedIndexes($dbName), $sysGrant);
@@ -128,9 +131,9 @@ final readonly class CockpitService
             'unused_indexes' => $unused,
             'redundant_indexes' => $redundant,
             'table_io' => $this->section(static fn (): array => $metrics->tableIo($dbName), $this->performanceSchemaGrant($account)),
-            'top_queries' => $this->section(static fn (): array => $metrics->statementDigests($dbName, 10), $this->performanceSchemaGrant($account)),
+            'top_queries' => $this->statements($metrics, $dbName, 10, $variables, $this->performanceSchemaGrant($account)),
             'sessions' => $this->section(static fn (): array => $metrics->schemaSessions($dbName), $this->performanceSchemaGrant($account)),
-            'percona' => $this->percona($metrics, $metrics->globalVariables(), $dbName),
+            'percona' => $this->percona($metrics, $variables, $dbName),
             ...$this->health($analysis['findings']),
         ];
     }
@@ -182,6 +185,37 @@ final readonly class CockpitService
     private function unavailable(string $error, ?string $grant): array
     {
         return ['available' => false, 'rows' => [], 'error' => $error, 'grant' => $grant];
+    }
+
+    /**
+     * Heaviest statements, for the table and for the detail dialog: the sample with literal values goes through
+     * the secret redactor (a CREATE USER … IDENTIFIED BY '…' must not show its password), and each text says whether
+     * MySQL cut it (length reached the performance_schema limit: the text is not complete and may not run).
+     *
+     * @param array<string, string> $variables
+     *
+     * @return Section
+     */
+    private function statements(MetricsRepository $metrics, ?string $schema, int $limit, array $variables, string $grant): array
+    {
+        $digestLimit = (int) ($variables['performance_schema_max_digest_length'] ?? 0);
+        $sampleLimit = (int) ($variables['performance_schema_max_sql_text_length'] ?? 0);
+        $cut = static fn (string $text, int $max): bool => $max > 0 && \strlen($text) >= $max;
+
+        $section = $this->section(static fn (): array => $metrics->statementDigests($schema, $limit), $grant);
+        $section['rows'] = array_map(function (array $row) use ($cut, $digestLimit, $sampleLimit): array {
+            $digest = \is_string($row['digest_text'] ?? null) ? $row['digest_text'] : '';
+            $sample = \is_string($row['sample_text'] ?? null) && '' !== $row['sample_text'] ? $row['sample_text'] : null;
+
+            return [
+                ...$row,
+                'sample_text' => null === $sample ? null : $this->redactor->redact($sample),
+                'digest_truncated' => $cut($digest, $digestLimit),
+                'sample_truncated' => null !== $sample && $cut($sample, $sampleLimit),
+            ];
+        }, $section['rows']);
+
+        return $section;
     }
 
     /**

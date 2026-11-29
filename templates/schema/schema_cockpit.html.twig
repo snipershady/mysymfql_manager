@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block content %}
-<div {{ stimulus_controller('schema-cockpit', {dataUrl: path('app_schema_schema_cockpit_data', {name: name, db_name: db_name})}) }}>
+<div {{ stimulus_controller('schema-cockpit', {name: name, dataUrl: path('app_schema_schema_cockpit_data', {name: name, db_name: db_name}), queryUrl: path('app_schema_query')}) }}>
     {% include 'schema/_cockpit_toolbar.html.twig' with {controller: 'schema-cockpit', title: db_name ~ ' · ' ~ name, icon: 'fa-database'} %}
 
     <div class="alert alert-danger d-none" role="alert" {{ stimulus_target('schema-cockpit', 'error') }}></div>
@@ -70,5 +70,6 @@
         </div>
         <div class="card-body" {{ stimulus_target('schema-cockpit', 'percona') }}></div>
     </div>
+    {% include 'schema/_cockpit_statement_modal.html.twig' with {controller: 'schema-cockpit'} %}
 </div>
 {% endblock %}

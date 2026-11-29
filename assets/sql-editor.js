@@ -9,6 +9,7 @@ import { basicSetup } from 'codemirror';
 import { EditorView, keymap } from '@codemirror/view';
 import { Compartment, Prec } from '@codemirror/state';
 import { sql, MySQL } from '@codemirror/lang-sql';
+import { cspNonce } from './lib/csp-nonce.js';
 
 /**
  * @param {HTMLTextAreaElement} textarea hidden and replaced by the editor (its value is the initial text)
@@ -23,8 +24,10 @@ export function createSqlEditor(textarea, { onRun }) {
         extensions: [
             basicSetup,
             EditorView.lineWrapping,
-            // Content-Security-Policy: nonce for the <style> CodeMirror injects where adoptedStyleSheets is unavailable.
-            EditorView.cspNonce.of(document.querySelector('meta[name="csp-nonce"]')?.content ?? ''),
+            // Content-Security-Policy: nonce for the <style> CodeMirror injects in a document (style-mod uses a <style>
+            // tag there, not adoptedStyleSheets). The nonce of the first page load: after a Turbo visit the <meta>
+            // may still hold the new response's one when the editor is created (see lib/csp-nonce.js).
+            EditorView.cspNonce.of(cspNonce()),
             language.of(sqlLanguage({})),
             // Before the default keymap, which binds Mod-Enter to "insert blank line".
             Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => { onRun(); return true; } }])),

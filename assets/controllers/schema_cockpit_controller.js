@@ -1,7 +1,7 @@
 import CockpitController from '../lib/cockpit-controller.js';
 import { escapeHtml } from '../lib/ui.js';
 import {
-    applyWidths, bytes, perconaHtml, compact, findingsHtml, meter, number, percent, tableHtml, tile, unavailableHtml,
+    applyWidths, bytes, perconaHtml, compact, findingsHtml, meter, number, percent, statementCell, tableHtml, tile, unavailableHtml,
 } from '../lib/cockpit.js';
 
 /*
@@ -81,9 +81,10 @@ export default class extends CockpitController {
             ], data.table_io.rows, 'Nessun I/O registrato.')
             : unavailableHtml(data.table_io);
 
+        this.statements = data.top_queries.rows;
         this.topQueriesTarget.innerHTML = data.top_queries.available
             ? tableHtml([
-                { key: 'digest_text', label: 'Statement', html: true, format: sql },
+                { key: 'digest_text', label: 'Statement', html: true, format: (v, row) => statementCell(this.identifier, v, this.statements.indexOf(row)) },
                 { key: 'executions', label: 'Esecuzioni', className: 'text-end text-nowrap', format: compact },
                 { key: 'total_seconds', label: 'Tempo totale', className: 'text-end text-nowrap', format: (v) => `${number(v, 1)} s` },
                 { key: 'avg_seconds', label: 'Medio', className: 'text-end text-nowrap', format: (v) => `${number(v * 1000, 2)} ms` },

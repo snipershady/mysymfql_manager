@@ -188,3 +188,42 @@ export function refreshLoop(load, seconds) {
         document.removeEventListener('visibilitychange', onVisibility);
     };
 }
+
+/**
+ * Number of ? placeholders in a statement, outside string literals, quoted identifiers and comments: a sample that
+ * still has them comes from a server-side prepared statement (MySQL does not record the bound values).
+ */
+export function sqlPlaceholders(sql) {
+    let count = 0;
+    let i = 0;
+    const text = String(sql ?? '');
+    while (i < text.length) {
+        const c = text[i];
+        if (c === "'" || c === '"' || c === '`') {
+            i += 1;
+            while (i < text.length && text[i] !== c) {
+                i += text[i] === '\\' && c !== '`' ? 2 : 1;
+            }
+        } else if (c === '-' && text[i + 1] === '-') {
+            while (i < text.length && text[i] !== '\n') i += 1;
+        } else if (c === '#') {
+            while (i < text.length && text[i] !== '\n') i += 1;
+        } else if (c === '/' && text[i + 1] === '*') {
+            const end = text.indexOf('*/', i + 2);
+            i = end === -1 ? text.length : end + 1;
+        } else if (c === '?') {
+            count += 1;
+        }
+        i += 1;
+    }
+
+    return count;
+}
+
+/**
+ * Cell of a statement in the heaviest-statements tables: truncated on one line, a click opens the detail dialog
+ * (CockpitController::showStatement, row by position).
+ */
+export function statementCell(identifier, text, index) {
+    return `<button type="button" class="btn btn-link p-0 text-reset text-start text-decoration-none font-monospace cockpit-sql cockpit-sql-link" data-action="${escapeHtml(identifier)}#showStatement" data-index="${index}" title="Clic per il testo completo">${escapeHtml(text)}</button>`;
+}

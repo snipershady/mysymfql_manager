@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { createSqlEditor } from '../sql-editor.js';
 import { escapeHtml, showToast } from '../lib/ui.js';
 import { download, exportFilename, toCsv, toJson } from '../lib/export.js';
+import { QUERY_DRAFT_KEY } from '../lib/cockpit-controller.js';
 
 /*
  * SQL console of a database: CodeMirror 6 editor with schema-aware completion, table list with
@@ -32,6 +33,29 @@ export default class extends Controller {
         this.history = [];
         this.loadSchema();
         this.loadHistory();
+        this.takeDraft();
+    }
+
+    /**
+     * Statement handed over by a cockpit ("Apri nella query console"): put in the editor if it is for this server
+     * and database, never run. Read once, then removed.
+     */
+    takeDraft() {
+        const raw = sessionStorage.getItem(QUERY_DRAFT_KEY);
+        if (raw === null) {
+            return;
+        }
+        sessionStorage.removeItem(QUERY_DRAFT_KEY);
+        try {
+            const draft = JSON.parse(raw);
+            if (draft.name === this.nameValue && draft.db === this.dbValue && typeof draft.sql === 'string' && draft.sql !== '') {
+                this.editor.setValue(draft.sql);
+                this.editor.focus();
+                showToast('Statement dal cockpit inserito nell\'editor: controllalo prima di eseguirlo.', true);
+            }
+        } catch {
+            // A malformed draft is just dropped.
+        }
     }
 
     disconnect() {

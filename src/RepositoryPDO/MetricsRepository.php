@@ -58,6 +58,12 @@ readonly class MetricsRepository extends AbstractManagerRepositoryPDO
      * Normalized statements by total execution time (performance_schema), optionally of one schema only.
      * Times in seconds.
      *
+     * Besides the normalized text (DIGEST_TEXT, literals replaced by ?) every row carries a sample of the statement
+     * as it was sent, with its literal values (QUERY_SAMPLE_TEXT: the execution with the longest wait among those
+     * seen, MySQL ≥ 8.0.3). Both are cut by MySQL at performance_schema_max_digest_length /
+     * performance_schema_max_sql_text_length bytes; a server-side prepared statement keeps its ? placeholders in
+     * the sample too (the bound values are not recorded anywhere).
+     *
      * @return list<array<string, mixed>>
      */
     public function statementDigests(?string $schema, int $limit = 10): array
@@ -68,7 +74,9 @@ readonly class MetricsRepository extends AbstractManagerRepositoryPDO
             'SELECT SCHEMA_NAME AS schema_name, DIGEST_TEXT AS digest_text, COUNT_STAR AS executions,
                     ROUND(SUM_TIMER_WAIT / 1e12, 3) AS total_seconds, ROUND(AVG_TIMER_WAIT / 1e12, 6) AS avg_seconds,
                     SUM_ROWS_EXAMINED AS rows_examined, SUM_ROWS_SENT AS rows_sent, SUM_NO_INDEX_USED AS no_index_used,
-                    SUM_CREATED_TMP_DISK_TABLES AS tmp_disk_tables, LAST_SEEN AS last_seen
+                    SUM_CREATED_TMP_DISK_TABLES AS tmp_disk_tables, FIRST_SEEN AS first_seen, LAST_SEEN AS last_seen,
+                    QUERY_SAMPLE_TEXT AS sample_text, QUERY_SAMPLE_SEEN AS sample_seen,
+                    ROUND(QUERY_SAMPLE_TIMER_WAIT / 1e12, 6) AS sample_seconds
              FROM performance_schema.events_statements_summary_by_digest
              %s
              ORDER BY SUM_TIMER_WAIT DESC
