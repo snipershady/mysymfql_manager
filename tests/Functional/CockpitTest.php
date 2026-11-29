@@ -77,8 +77,10 @@ final class CockpitTest extends FunctionalTestCase
      * The detail dialog of a heavy statement: next to the normalized text comes the sample with its literal values
      * (text protocol), with passwords hidden.
      *
-     * On a schema of its own: the list holds the 10 heaviest statements of the schema by total time, and on a slow
-     * disk (CI) the DDL the other tests run on the shared test databases outweighs the statement under test.
+     * On a schema of its own, so the ranking (10 heaviest statements by total time) does not depend on the other
+     * tests. Sent over the text protocol (emulated prepares, like most PHP applications and the mysql client): MySQL
+     * 8.4 leaves server-side prepared statements out of events_statements_summary_by_digest (9.x records them as
+     * PREPARE/EXECUTE …), and the panel's own connections use them.
      */
     public function testHeaviestStatementsCarryTheSampleWithItsValues(): void
     {
@@ -86,8 +88,7 @@ final class CockpitTest extends FunctionalTestCase
         $schema = 'ut_cockpit_' . bin2hex(random_bytes(4));
         $this->remote->createDatabase($schema);
         try {
-            $this->remote->useDbName($schema);
-            $this->remote->runQuery(\sprintf("SELECT SLEEP(0.3) AS %s, @password = 'S3cret-probe' AS probe", $marker));
+            $this->textProtocolQuery($schema, \sprintf("SELECT SLEEP(0.3) AS %s, @password = 'S3cret-probe' AS probe", $marker));
 
             $this->loginAs(TestCatalog::ADMIN);
             $data = $this->data('/schema/schema-cockpit-data', ['name' => $this->server, 'db_name' => $schema]);
@@ -231,6 +232,22 @@ final class CockpitTest extends FunctionalTestCase
 
         /* @var array<string, mixed> */
         return $this->json();
+    }
+
+    /**
+     * Runs $sql on $schema over a connection of its own with emulated prepares (text protocol).
+     */
+    private function textProtocolQuery(string $schema, string $sql): void
+    {
+        $pdo = new \PDO(
+            \sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', self::env('TEST_SERVER_HOST'), self::env('TEST_SERVER_PORT'), $schema),
+            self::env('TEST_SERVER_USER'),
+            self::env('TEST_SERVER_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_EMULATE_PREPARES => true],
+        );
+        $statement = $pdo->query($sql);
+        self::assertNotFalse($statement);
+        $statement->fetchAll();
     }
 
     private function accountHost(): string
