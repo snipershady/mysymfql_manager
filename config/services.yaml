@@ -19,13 +19,14 @@ services:
     App\:
         resource: '../src/'
 
+    # Shared Redis connection (sessions, password-reset throttle), from the same DSN as cache.app. Lazy: it connects
+    # on first use, not when the service is built (building the session handler, e.g. for the session:clear command
+    # that phpstan-symfony instantiates, must not need a reachable Redis).
     Redis:
-            class: Redis
-            calls:
-                - connect:
-                    - '%env(REDIS_SERVER)%'
-                    - '%env(int:REDIS_PORT)%'
-                    
+        class: Redis
+        factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', 'createConnection']
+        arguments: ['%env(REDIS_DSN)%', { lazy: true }]
+
     # snipershady/ratelimiter on the shared Redis connection (used by the password-reset throttle)
     RateLimiter\Adapter\PhpRedisAdapter:
         arguments: ['@Redis']
