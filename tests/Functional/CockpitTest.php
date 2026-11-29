@@ -101,6 +101,12 @@ final class CockpitTest extends FunctionalTestCase
             $this->assertIsArray($server['findings']);
             $this->assertStringContainsString('userstat disattivato', implode("\n", array_column($server['findings'], 'message')));
             $this->assertArrayHasKey('userstat', $server['config']);
+
+            return;
+        }
+
+        foreach ([...$server['percona']['sections'], ...$schema['percona']['sections']] as $table => $section) {
+            $this->assertTrue($section['available'], $table . ': ' . ($section['error'] ?? ''));
         }
     }
 

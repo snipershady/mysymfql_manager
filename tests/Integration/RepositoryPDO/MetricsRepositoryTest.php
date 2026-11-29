@@ -73,6 +73,31 @@ final class MetricsRepositoryTest extends KernelTestCase
         $this->assertNotSame([], $metrics->statementDigests(schema: null, limit: 5));
     }
 
+    /**
+     * The userstat tables are read from the result metadata: on a datadir upgraded in place from Oracle MySQL they
+     * work but are missing from information_schema.TABLES/COLUMNS (data dictionary without Percona's system views).
+     */
+    public function testPerconaColumnsComeFromTheTableItself(): void
+    {
+        $metrics = new MetricsRepository($this->sqlClient);
+        $variables = $metrics->globalVariables();
+
+        $this->assertNull($metrics->perconaColumns('NO_SUCH_STATISTICS'), 'unknown information_schema table');
+        if (!str_contains($variables['version_comment'] ?? '', 'Percona') || 'ON' !== ($variables['userstat'] ?? null)) {
+            return;
+        }
+
+        $users = $metrics->perconaColumns('USER_STATISTICS');
+        $tables = $metrics->perconaColumns('TABLE_STATISTICS');
+        $this->assertIsArray($users);
+        $this->assertIsArray($tables);
+        $this->assertContains('USER', $users);
+        $this->assertContains('BUSY_TIME', $users);
+        $this->assertSame(['TABLE_SCHEMA', 'TABLE_NAME'], \array_slice($tables, 0, 2));
+        $this->assertIsArray($metrics->perconaStatistics('USER_STATISTICS', $users, schema: null, orderBy: ['BUSY_TIME']));
+        $this->assertIsArray($metrics->perconaStatistics('TABLE_STATISTICS', $tables, $this->db, ['ROWS_READ']));
+    }
+
     public function testSchemaMetrics(): void
     {
         $metrics = new MetricsRepository($this->sqlClient);

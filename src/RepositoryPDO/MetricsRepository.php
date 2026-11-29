@@ -21,6 +21,9 @@ use App\Exception\RepositoryException;
  */
 readonly class MetricsRepository extends AbstractManagerRepositoryPDO
 {
+    /** ER_UNKNOWN_TABLE: "Unknown table 'X' in information_schema". */
+    private const int ER_UNKNOWN_TABLE = 1109;
+
     /**
      * SHOW GLOBAL STATUS as name → value.
      *
@@ -223,7 +226,12 @@ readonly class MetricsRepository extends AbstractManagerRepositoryPDO
 
     /**
      * Columns of a Percona Server statistics table of information_schema (userstat), or null when the table does
-     * not exist (stock MySQL, or a Percona version/configuration without it).
+     * not exist (stock MySQL, or a Percona version without it).
+     *
+     * Read from the metadata of an empty SELECT, not from information_schema.COLUMNS: the userstat tables are
+     * registered in the data dictionary as system views only when the datadir was initialized by Percona Server.
+     * A datadir upgraded in place from Oracle MySQL serves them, but they are missing from TABLES and COLUMNS.
+     * Unknown table (1109) means "not there"; any other error (e.g. 1227, PROCESS missing) is thrown.
      *
      * @param 'USER_STATISTICS'|'CLIENT_STATISTICS'|'TABLE_STATISTICS'|'INDEX_STATISTICS' $table
      *
@@ -231,14 +239,27 @@ readonly class MetricsRepository extends AbstractManagerRepositoryPDO
      */
     public function perconaColumns(string $table): ?array
     {
-        $rows = $this->rows(
-            "SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = 'information_schema' AND TABLE_NAME = :table ORDER BY ORDINAL_POSITION",
-            ['table' => $table],
-            __METHOD__,
-        );
+        try {
+            $stmt = $this->pdo->prepare('SELECT * FROM information_schema.' . $this->quoteIdentifier($table) . ' LIMIT 0');
+            $stmt->execute();
+            $columns = [];
+            for ($i = 0, $count = $stmt->columnCount(); $i < $count; ++$i) {
+                $meta = $stmt->getColumnMeta($i);
+                if (false !== $meta) {
+                    $columns[] = $meta['name'];
+                }
+            }
 
-        return [] === $rows ? null : array_map(fn (array $row): string => $this->epti->getStringValueFromArray('name', $row, forceString: true), $rows);
+            $stmt->closeCursor();
+        } catch (\PDOException $pdoException) {
+            if (isset($pdoException->errorInfo[1]) && self::ER_UNKNOWN_TABLE === $pdoException->errorInfo[1]) {
+                return null;
+            }
+
+            throw new RepositoryException(__METHOD__ . $pdoException->getMessage(), 0, $pdoException);
+        }
+
+        return [] === $columns ? null : $columns;
     }
 
     /**
