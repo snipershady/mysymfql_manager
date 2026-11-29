@@ -76,14 +76,24 @@ final class CockpitTest extends FunctionalTestCase
     /**
      * The detail dialog of a heavy statement: next to the normalized text comes the sample with its literal values
      * (text protocol), with passwords hidden.
+     *
+     * On a schema of its own: the list holds the 10 heaviest statements of the schema by total time, and on a slow
+     * disk (CI) the DDL the other tests run on the shared test databases outweighs the statement under test.
      */
     public function testHeaviestStatementsCarryTheSampleWithItsValues(): void
     {
         $marker = 'm_' . bin2hex(random_bytes(4));
-        $this->remote->runQuery(\sprintf("SELECT SLEEP(0.3) AS %s, @password = 'S3cret-probe' AS probe", $marker));
+        $schema = 'ut_cockpit_' . bin2hex(random_bytes(4));
+        $this->remote->createDatabase($schema);
+        try {
+            $this->remote->useDbName($schema);
+            $this->remote->runQuery(\sprintf("SELECT SLEEP(0.3) AS %s, @password = 'S3cret-probe' AS probe", $marker));
 
-        $this->loginAs(TestCatalog::ADMIN);
-        $data = $this->data('/schema/schema-cockpit-data', ['name' => $this->server, 'db_name' => $this->ownedDb]);
+            $this->loginAs(TestCatalog::ADMIN);
+            $data = $this->data('/schema/schema-cockpit-data', ['name' => $this->server, 'db_name' => $schema]);
+        } finally {
+            $this->remote->dropDatabase($schema);
+        }
 
         $this->assertIsArray($data['top_queries']);
         $this->assertTrue($data['top_queries']['available']);
@@ -98,7 +108,7 @@ final class CockpitTest extends FunctionalTestCase
         $this->assertStringContainsString("@password = '***'", $row['sample_text']);
         $this->assertStringNotContainsString('S3cret-probe', $row['sample_text']);
         $this->assertFalse($row['sample_truncated']);
-        $this->assertSame($this->ownedDb, $row['schema_name']);
+        $this->assertSame($schema, $row['schema_name']);
     }
 
     public function testPerconaStatisticsAreDetectedOrExplained(): void
