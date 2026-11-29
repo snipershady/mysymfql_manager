@@ -88,10 +88,12 @@ final class ResetPasswordTest extends WebTestCase
     {
         $address = (string) $this->existingUser()->getEmail();
 
+        // Since Symfony 8.2 the mailer assertions count the emails of all the client's requests in the test: the
+        // total grows up to the limit and then stays there.
         for ($i = 0; $i <= PasswordResetThrottle::PER_EMAIL_LIMIT; ++$i) {
             $this->submitRequest($this->client->request('GET', '/reset-password'), $address);
             $this->assertResponseRedirects('/login');
-            $this->assertEmailCount($i < PasswordResetThrottle::PER_EMAIL_LIMIT ? 1 : 0);
+            $this->assertEmailCount(min($i + 1, PasswordResetThrottle::PER_EMAIL_LIMIT));
         }
     }
 

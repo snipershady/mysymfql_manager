@@ -246,7 +246,7 @@ final class CockpitTest extends FunctionalTestCase
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_EMULATE_PREPARES => true],
         );
         $statement = $pdo->query($sql);
-        self::assertNotFalse($statement);
+        $this->assertNotFalse($statement);
         $statement->fetchAll();
     }
 
