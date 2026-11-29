@@ -9,7 +9,6 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\Foreach_\RemoveUnusedForeachKeyRector;
 use Rector\Php84\Rector\MethodCall\NewMethodCallWithoutParenthesesRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 
 return RectorConfig::configure()
                 ->withPaths([
@@ -29,7 +28,6 @@ return RectorConfig::configure()
                 ->withCache(__DIR__ . '/.rector.cache')
                 // Adds declare(strict_types=1) where it cannot change runtime behaviour; files it skips
                 // (possible scalar coercions) need it by hand, after checking with PHPStan and the tests.
-                ->withRules([SafeDeclareStrictTypesRector::class])
                 ->withPreparedSets(
                     deadCode: true,
                     codeQuality: true,
